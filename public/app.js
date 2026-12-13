@@ -92,8 +92,12 @@
     boat: ["boat", "coat", "boot"], ball: ["ball", "bell", "bill"],
     book: ["book", "look", "cook"], clock: ["clock", "clerk", "cloak"],
     cup: ["cup", "cap", "cop"], hat: ["hat", "hot", "hit"],
-    shoe: ["shoe", "show", "shoes"], bed: ["bed", "bad", "bud"]
+    shoe: ["shoe", "show", "shop"], bed: ["bed", "bad", "bud"]
   };
+
+  /* Nivå 3: pictures that would also fit the sentence never stand beside the right one
+     ("The star is shining in the sky", "At night the star is bright", "The flower has green leaves"). */
+  var PASSAR_OCKSA = { sun: ["moon", "star"], moon: ["star", "sun"], tree: ["flower"] };
 
   var RUNDA = 8;
 
@@ -118,8 +122,9 @@
     sun: '<circle cx="50" cy="50" r="20" fill="#f2b33d"/>' +
       '<g stroke="#f2b33d" stroke-width="6" stroke-linecap="round">' +
       '<path d="M50 12v10M50 78v10M12 50h10M78 50h10M23 23l7 7M70 70l7 7M77 23l-7 7M30 70l-7 7"/></g>',
-    moon: '<circle cx="50" cy="50" r="27" fill="#f0d98a"/>' +
-      '<circle cx="63" cy="43" r="24" fill="' + K + '"/>',
+    /* a real crescent (the bite is cut out, not painted white, so it holds on any card colour) */
+    moon: '<mask id="glos-mane"><rect width="100" height="100" fill="#fff"/><circle cx="63" cy="43" r="24" fill="#000"/></mask>' +
+      '<circle cx="50" cy="50" r="27" fill="#f0d98a" mask="url(#glos-mane)"/>',
     star: '<polygon points="50,12 60,38 88,40 66,58 73,86 50,71 27,86 34,58 12,40 40,38" fill="' + G + '"/>',
     cloud: '<circle cx="36" cy="50" r="16" fill="#dfe7ec"/><circle cx="58" cy="44" r="20" fill="#dfe7ec"/>' +
       '<circle cx="70" cy="56" r="14" fill="#dfe7ec"/><rect x="36" y="52" width="38" height="18" rx="9" fill="#dfe7ec"/>',
@@ -242,10 +247,11 @@
 
   /* Tre bilder där en är rätt. Felbilderna kommer från samma grupp när det går,
      annars från hela listan, så att valet kräver att barnet kan ordet. */
-  function bildVal(ratt) {
+  function bildVal(ratt, niva) {
     var grupp = ORD[ratt].grupp;
-    var nara = ORD_ID.filter(function (id) { return id !== ratt && ORD[id].grupp === grupp; });
-    var langt = ORD_ID.filter(function (id) { return id !== ratt && ORD[id].grupp !== grupp; });
+    var bort = niva === 3 ? (PASSAR_OCKSA[ratt] || []) : [];
+    var nara = ORD_ID.filter(function (id) { return id !== ratt && ORD[id].grupp === grupp && bort.indexOf(id) < 0; });
+    var langt = ORD_ID.filter(function (id) { return id !== ratt && ORD[id].grupp !== grupp && bort.indexOf(id) < 0; });
     var val = [ratt];
     if (nara.length) val.push(nara[slump(nara.length)]);
     var kvar = blanda(langt);
@@ -269,7 +275,7 @@
     if (forra && ORD_ID.length > 1) { var v = 0; while (id === forra && v++ < 40) id = ORD_ID[slump(ORD_ID.length)]; }
     if (niva === 1) return { niva: 1, ratt: id, fraga: "Peka på " + ORD[id].en, ord: ORD[id].en, typ: "bild", val: bildVal(id) };
     if (niva === 2) return { niva: 2, ratt: id, fraga: "Vilket ord passar?", ord: ORD[id].en, typ: "ord", val: ordVal(id) };
-    return { niva: 3, ratt: id, fraga: "Peka på ordet som saknas", mening: MENING[id], ord: ORD[id].en, typ: "bild", val: bildVal(id) };
+    return { niva: 3, ratt: id, fraga: "Peka på ordet som saknas", mening: MENING[id], ord: ORD[id].en, typ: "bild", val: bildVal(id, 3) };
   }
 
   /* ------------------------------------------------------------------ *
